@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Analisis Struktur Kode dan Database Urban Sprout</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; margin: 40px; color: #333; }
+        h1, h2, h3 { color: #0B4D3A; }
+        code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; }
+        .mermaid { text-align: center; margin: 20px 0; }
+        .container { max-width: 800px; margin: 0 auto; }
+    </style>
+    <!-- Include Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Analisis Struktur Kode dan Database Urban Sprout</h1>
+        
+        <h2>1. Analisis Struktur Kode</h2>
+        <p>Aplikasi "Urban Sprout" dibangun menggunakan arsitektur tradisional Android (XML Layouts & Kotlin Activities). Berikut adalah analisis struktur utamanya:</p>
+        
+        <h3><code>MainActivity.kt</code> & <code>activity_main.xml</code></h3>
+        <p>File ini berfungsi sebagai <strong>Splash Screen</strong>. Terdapat implementasi logika delay selama 3 detik (3000 ms) menggunakan <code>Handler(Looper.getMainLooper()).postDelayed</code>. Setelah 3 detik berlalu, aplikasi akan secara otomatis memanggil <code>Intent</code> untuk menavigasi pengguna ke layar utama (<code>halaman_2</code>), lalu memanggil <code>finish()</code> agar pengguna tidak dapat kembali ke halaman ini saat menekan tombol "Back".</p>
+        
+        <h3><code>halaman_2.kt</code> & <code>halaman_2.xml</code></h3>
+        <p>File ini merepresentasikan <strong>Dashboard Utama</strong> aplikasi, yang memuat berbagai fungsionalitas UI berikut:</p>
+        <ul>
+            <li><strong>Banner Tanaman:</strong> Menampilkan visual tanaman (Ficus Lyrata) dengan kondisinya ("Sangat Baik").</li>
+            <li><strong>Monitoring Status (Sensor):</strong> Menampilkan metrik data lingkungan tanaman, yaitu <strong>Temperatur (24°C)</strong> dan <strong>Kelembaban (65%)</strong>. Secara visual ini direpresentasikan menggunakan <code>MaterialCardView</code> dan komponen <code>ProgressBar</code>.</li>
+            <li><strong>Kontrol Manual Aktuator:</strong> Terdapat kontrol untuk "Pompa Air". Pada <code>halaman_2.kt</code>, saat tombol <code>btnAktifkanPompa</code> diklik, sistem mengecek state boolean <code>isPompaRunning</code>. Jika sedang mati, maka teks pompa dan warna tombol akan berubah menandakan pompa menyala (Aktif), begitu pula sebaliknya.</li>
+            <li><strong>Fitur Penjadwalan:</strong> Memuat informasi mengenai "Jadwal Selanjutnya", yaitu Pemupukan Organik. Ada event-listener (<code>setOnClickListener</code>) pada ikon kalender dan area kartu jadwal yang jika ditekan akan memunculkan popup <code>DatePickerDialog</code>. Saat pengguna memilih tanggal, teks jadwal (<code>tvJadwalSub</code>) akan diupdate secara langsung (dinamis) di antarmuka.</li>
+        </ul>
+        
+        <hr>
+        
+        <h2>2. Gambar Skema Database (ER Diagram)</h2>
+        <p>Berdasarkan analisis komponen antarmuka pengguna di atas, kita dapat merancang Entity-Relationship Diagram (ERD) untuk sistem backend/database lokal dari aplikasi ini. Diagram ini mencakup entitas Tanaman, data riwayat Sensor, status Perangkat/Aktuator, serta Jadwal otomatis.</p>
+        
+        <div class="mermaid">
+        erDiagram
+            TANAMAN ||--o{ SENSOR_LOG : "mencatat data"
+            TANAMAN ||--o{ PERANGKAT : "terhubung ke"
+            TANAMAN ||--o{ JADWAL : "memiliki rencana"
+        
+            TANAMAN {
+                int id_tanaman PK
+                string nama "Contoh: Ficus Lyrata"
+                string kondisi "Contoh: Sangat Baik"
+                string gambar_url 
+            }
+        
+            SENSOR_LOG {
+                int id_log PK
+                int id_tanaman FK
+                float temperatur "Contoh: 24.0"
+                float kelembaban "Contoh: 65.0"
+                datetime waktu_catat 
+            }
+        
+            PERANGKAT {
+                int id_perangkat PK
+                int id_tanaman FK
+                string nama_perangkat "Contoh: Pompa Air"
+                boolean status_aktif "true / false"
+                datetime update_terakhir 
+            }
+        
+            JADWAL {
+                int id_jadwal PK
+                int id_tanaman FK
+                string jenis_kegiatan "Contoh: Pemupukan Organik"
+                datetime waktu_pelaksanaan 
+                boolean status_selesai 
+            }
+        </div>
+        
+        <h3>Penjelasan Entitas:</h3>
+        <ol>
+            <li><strong><code>TANAMAN</code></strong>: Merupakan data master yang merepresentasikan tanaman yang sedang dipantau oleh pengguna.</li>
+            <li><strong><code>SENSOR_LOG</code></strong>: Tabel time-series untuk mencatat secara kronologis parameter cuaca atau tanah (suhu & kelembaban).</li>
+            <li><strong><code>PERANGKAT</code></strong>: Mencatat status terkini dari aktuator cerdas (IoT) yang terhubung ke aplikasi, contohnya Pompa Air (menyala/mati).</li>
+            <li><strong><code>JADWAL</code></strong>: Merupakan kalender tugas/perawatan tanaman berdasarkan input <em>DatePicker</em>, yang nantinya dapat diintegrasikan dengan notifikasi.</li>
+        </ol>
+    </div>
+</body>
+</html>
